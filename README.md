@@ -41,7 +41,8 @@ see [Verification status](#verification-status).
 ## Features
 
 - **Views:** tree, mesh of the routers (link quality as colour and number), table (searchable, accepts MAC and IPv6
-  addresses as Home Assistant shows them), diagnosis, tests, log.
+  addresses as Home Assistant shows them), diagnosis, **Matter** (fabrics, announced sleep intervals and Matter hosts,
+  read passively), tests, log.
 - **Every device:** role (leader, router, full/minimal/sleepy end device), short address (RLOC16), MAC address
   (EUI-64), all IPv6 addresses (link-local, mesh-local, RLOC, OMR, …), parent or children, online state, your name for it.
 - **Diagnosis:** findings with an explanation and what to do; per device signal and traffic statistics, 24 h charts,
@@ -151,6 +152,8 @@ The screenshots show the demo mode (simulated network, no real devices).
   the serial devices.
 - **Legend** (tab, [screenshot](docs/screenshots/legend.png)): symbols, colours, abbreviations, and Thread's protocol stack from the radio to Matter, with what
   thread-tree reads on each layer, one frame on air and the way of a Matter command to a battery device.
+- **Matter** (tab): fabrics, per-device DNS-SD records and Matter traffic, Matter hosts in the LAN; see
+  [Matter, evaluated passively](#matter-evaluated-passively).
 - **Diagnosis**, **Tests**, **Log** and **Live**: see below. Data is saved every 30 s and on shutdown; devices unseen for 30 days are
   removed.
 
