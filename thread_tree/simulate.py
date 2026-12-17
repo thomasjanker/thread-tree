@@ -251,6 +251,13 @@ def seed_history(engine: Engine, now: float, hours: int = 24, seed: int = 7) -> 
                 node.behavior["srp"] = {"host": host, "services": [f"{service}.default.service.arpa"], "ts": now - 1800}
                 node.behavior["matter"] = {"out": rng.randint(200, 900), "in": rng.randint(200, 900),
                                            "bytes": rng.randint(40000, 160000), "last": now - rng.randint(5, 300)}
+                motion = ext == "a4c138fffe100001"
+                node.behavior["matter_sd"] = {
+                    "host": ext,
+                    "instances": {"14C4F38E3D152575-00000000000000A1": now - 1800,
+                                  "8F97DD9F0A5559AD-0000000000000012": now - 1800},
+                    "txt": {"sii": 500 if motion else 2000, "sai": 1000, "sat": 4000, **({"icd": 0} if motion else {})},
+                    "commissionable": None, "source": "srp", "ts": now - 1800}
         for ext, count in (("c8d1d1fffe000005", 412), ("c8d1d1fffe000011", 96)):
             if ext in engine.nodes:
                 engine.nodes[ext].behavior["forwarded"] = count

@@ -46,6 +46,7 @@ POLL_TIMEOUT_SHARE = 0.9     # usual poll interval this close to the child timeo
 ADV_GAPS_WARN = 3            # advertisement gaps of a router in 24 h
 BUSY_POLLS_HOUR = 360        # a sleepy device polling more than every 10 s ...
 BUSY_FACTOR = 3.0            # ... and 3 times as often as the typical sleepy device
+MATTER_POLL_FACTOR = 1.5     # measured poll interval this many times the announced SII: peers retransmit before it listens
 
 
 # Every code a finding can have; the UI needs a title, a text and a hint for each (tested in both languages).
@@ -57,6 +58,7 @@ FINDING_CODES = (
     "link_lossy", "child_link_poor", "child_age_high", "router_no_detail", "indirect_confirmed", "diag_failing",
     "poll_gaps", "parent_searches", "poll_vs_timeout", "silent_now",
     "parent_choice", "reboots", "supervision_missed", "netdata_lag", "adv_gaps", "attach_rejected", "busy_sleepy",
+    "matter_slow_poll",
 )
 
 
@@ -222,6 +224,9 @@ def _behavior_findings(engine: Engine, raw, now: float) -> list[dict]:
                            count=s["searches_24h"]))
     if s["usual"] is not None and timeout and s["usual"] >= POLL_TIMEOUT_SHARE * timeout and not s["csl"]:
         out.append(finding("poll_vs_timeout", "warn", usual=s["usual"], timeout=timeout))
+    sii = ((raw.behavior or {}).get("matter_sd") or {}).get("txt", {}).get("sii")
+    if s["usual"] is not None and sii and not s["csl"] and not _is_router(raw) and s["usual"] > MATTER_POLL_FACTOR * sii / 1000:
+        out.append(finding("matter_slow_poll", "info", usual=s["usual"], interval=sii / 1000))
     if s["silent"]:
         out.append(finding("silent_now", "warn", seconds=s["silent"]["seconds"], usual=s["silent"]["usual"],
                            timeout=timeout))
@@ -578,7 +583,7 @@ def _protocol_summary(raw) -> dict | None:
     """What the frames say beyond the topology: SRP names, Matter traffic, forwarded frames, pending data."""
     b = raw.behavior or {}
     acked, pending = (b.get("polls_acked") or [0, 0])
-    out = {"srp": b.get("srp"), "matter": b.get("matter"), "forwarded": b.get("forwarded", 0),
+    out = {"srp": b.get("srp"), "matter": b.get("matter"), "matter_sd": b.get("matter_sd"), "forwarded": b.get("forwarded", 0),
            "multihop": b.get("multihop", 0), "polls_acked": acked, "polls_pending": pending}
     return out if any(v for v in out.values()) else None
 

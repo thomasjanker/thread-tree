@@ -12,6 +12,7 @@ from . import __version__
 from .capture import DEFAULT_EXTCAP_SCRIPT
 from .dataset import normalize_hex, parse_dataset
 from .engine import Engine
+from .mdns import MdnsThread
 from .runtime import Controller
 from .server import is_loopback, make_server
 from .simulate import Simulator, populate
@@ -45,6 +46,8 @@ def _parser() -> argparse.ArgumentParser:
                           "the network as an end device and asks the routers (active diagnostics)")
     run.add_argument("--diag-interval", type=float, default=300.0,
                      help="seconds between two rounds of questions (default 300, from 10 to 3600)")
+    run.add_argument("--mdns-interval", type=float, default=300.0,
+                     help="seconds between two mDNS queries for Matter devices in the LAN (default 300, at least 30; 0: off)")
     run.add_argument("--tshark", default="tshark")
     run.add_argument("--tshark-arg", action="append", default=[], help="extra tshark argument (repeatable)")
     sub.add_parser("demo", parents=[common], help="serve a simulated network (no hardware)")
@@ -173,6 +176,10 @@ def main(argv: list[str] | None = None) -> int:
                          min(3600.0, max(10.0, args.diag_interval)))
             controller.start_diagnostics()
 
+    mdns = MdnsThread(engine, max(30.0, args.mdns_interval)) if args.cmd == "run" and args.mdns_interval > 0 else None
+    if mdns:
+        mdns.start()
+
     def _terminate(*_):  # SIGTERM (systemd, docker stop) -> same clean shutdown as Ctrl+C
         raise KeyboardInterrupt
 
@@ -196,6 +203,8 @@ def main(argv: list[str] | None = None) -> int:
         controller.stop_capture()
         if sim:
             sim.stop()
+        if mdns:
+            mdns.stop()
         persister.stop()
     return 0
 

@@ -92,7 +92,8 @@ functions are available. The header shows which sticks are plugged in and in use
 To choose yourself: `--source nrf:/dev/ttyACM0` (or `pcap:capture.pcapng` to replay, `iface:<interface>`,
 `cmd:<command writing pcap>`), `--diag-port /dev/serial/by-id/…` or `--diag-port off`. Other options: `--channel 17`
 (instead of the dataset's), `--diag-interval 600` (seconds between rounds, default 300), `--db <file>` (default
-`./thread-tree.sqlite`), `--host`/`--port` (default `0.0.0.0:8787`), `--local-config-only`.
+`./thread-tree.sqlite`), `--host`/`--port` (default `0.0.0.0:8787`), `--local-config-only`, `--mdns-interval 600`
+(seconds between two mDNS queries for Matter devices in the LAN, default 300, at least 30, 0 = off).
 `python3 -m thread_tree dataset` decodes a dataset without printing secrets.
 
 **The Thread dataset** provides the network key (to decrypt), the channel, the PAN ID and the mesh-local prefix. Copy it
@@ -257,6 +258,24 @@ From the same frames the device pages show what the topology does not: the SRP h
 registered, its Matter traffic (UDP 5540 is end-to-end encrypted: only counted), how many frames a router forwarded for
 others, and the share of a sleepy device's data polls its parent answered with *frame pending*. Router ID requests and
 releases (TMF Address Solicit / Release) appear in the device's log.
+
+### Matter, evaluated passively
+
+Thread Tree never pairs with a Matter device. It reads what the devices announce in DNS-SD: their SRP registrations
+(any OpenThread SRP port, 53535-53554, seen on air) and, every `--mdns-interval` seconds, an mDNS query from the
+machine running Thread Tree (`_matter._tcp`, `_matterc._udp`; the machine must be in the same LAN as the border router).
+From that the device page shows
+- the **Matter fabrics** the device is paired with (fabric ID + node ID as hex numbers; a fabric cannot be named without
+  a controller, so Thread Tree only shows the IDs; the table has a column with their number and filters by ID),
+- the announced intervals SII / SAI / SAT and ICD type, and the vendor / product ID in pairing mode,
+- the **host name**, which on Thread is the device's extended address: a device first known only by its RLOC16 is merged
+  with the device of that MAC address.
+
+The finding *Polls slower than it tells Matter* compares the measured poll rhythm with the announced SII. An instance
+not confirmed for 7 days is dropped (the device left that fabric).
+
+A device known only by its RLOC16 that its parent router's complete child table (active diagnostics) no longer lists is
+removed, so reattached devices do not stay behind as ghosts.
 
 ## Active diagnostics
 

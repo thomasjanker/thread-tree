@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 
 from . import addresses as A
 from . import behavior as B
+from . import matter
 from .otdiag import Child, Netdata, Router, RouterNeighbor
 from .presence import OFFLINE_AFTER, presence
 from .stats import NodeStats
@@ -460,6 +461,31 @@ class Engine:
                                     "services": services[:10], "ts": ts}
             self.dirty = True
 
+    def on_matter_sd(self, ts: float, node: Node | None, info: dict, source: str) -> Node | None:
+        """Matter DNS-SD records of a device (source 'srp': its registration over the air; 'mdns': the LAN).
+        On Thread the host name is the device's extended address: a device known only by its RLOC16 whose
+        host name names a device already known by its MAC is that device (merged). Returns the node it is stored on."""
+        with self.lock:
+            host = info.get("host")
+            if node is None and host:
+                node = self.nodes.get(host)
+            if node is None:
+                return None
+            if node.ext is None and host and host in self.nodes and node.rloc16 is not None:
+                node = self.node_for(ts, ext=host, rloc16=node.rloc16, touch=False)
+            sd = node.behavior.setdefault("matter_sd", {"host": None, "instances": {}, "txt": {},
+                                                        "commissionable": None, "source": source, "ts": ts})
+            for inst in info["instances"]:
+                sd["instances"][inst] = ts
+            sd["instances"] = {i: t for i, t in sd["instances"].items() if t >= ts - matter.MATTER_SD_TTL}
+            sd["host"] = host or sd["host"]
+            sd["txt"] = {**sd["txt"], **info["txt"]}
+            if info["commissionable"]:
+                sd["commissionable"] = ts
+            sd["source"], sd["ts"] = source, ts
+            self.dirty = True
+            return node
+
     def on_csl(self, ts: float, node: Node | None, period: int | None = None) -> None:
         """The device uses CSL (Thread 1.2 synchronized sleepy end device): its parent sends at agreed times, it does
         not poll in a rhythm, so poll gaps say nothing about it."""
@@ -651,14 +677,32 @@ class Engine:
     def _retire(self, old_id: str, new_id: str) -> None:
         """The diagnostic node came back with another extended address (it was reset, or the stick was replaced).
         The old identity is gone for good: it must not stay behind as an offline device. Its name moves on."""
-        node = self.nodes.pop(old_id, None)
-        if node is None:
-            return
-        if node.rloc16 is not None and self.rloc_index.get(node.rloc16) == old_id:
-            del self.rloc_index[node.rloc16]
-        self.pending_events = [(nid, ev) for nid, ev in self.pending_events if nid != old_id]
         if old_id in self.names:
             self.names.setdefault(new_id, self.names.pop(old_id))
+        self._drop(old_id)
+
+    def _drop(self, nid: str) -> None:
+        """Forget a device for good: node, RLOC16 index entry, unsaved events and name."""
+        node = self.nodes.pop(nid, None)
+        if node is None:
+            return
+        if node.rloc16 is not None and self.rloc_index.get(node.rloc16) == nid:
+            del self.rloc_index[node.rloc16]
+        self.pending_events = [(n, ev) for n, ev in self.pending_events if n != nid]
+        self.names.pop(nid, None)
+        self.dirty = True
+
+    def _drop_unlisted_children(self, ts: float, routers: list[Router]) -> None:
+        """A router's child list is complete: a device known only by an RLOC16 under it that it does not list any
+        more has no identity left to follow (it reattached under another RLOC16, or left)."""
+        listed = {r.router_id: {c.rloc16 for c in r.children} for r in routers if r.children is not None}
+        for node in list(self.nodes.values()):
+            if node.ext is not None or node.rloc16 is None or A.is_router_rloc(node.rloc16):
+                continue
+            kids = listed.get(A.router_id(node.rloc16))
+            if kids is None or node.rloc16 in kids or node.last_heard >= ts:
+                continue  # router did not answer / still listed / heard since the round started
+            self._drop(node.id)
 
     def _add_diag_addr(self, node: Node, text: str, ts: float) -> None:
         addr = A.parse_ip(text)
@@ -689,6 +733,7 @@ class Engine:
                     self._add_diag_addr(node, text, ts)
                 for child in r.children or []:
                     self._diag_child_listed(ts, child)
+            self._drop_unlisted_children(ts, routers)
             self._diag_links(ts, routers)
             self.dirty = True
 

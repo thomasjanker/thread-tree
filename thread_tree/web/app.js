@@ -248,7 +248,7 @@ function meshLegend() {
 
 // ---- table view ------------------------------------------------------------
 function searchText(n) {
-  return [n.name, n.srp, n.role, roleLabel(n.role), n.rloc16, n.ext, n.ext ? fmtMac(n.ext) : '', n.border_router ? 'br' : '', ...n.addresses.map(a => a.addr)].join(' ').toLowerCase();
+  return [n.name, n.srp, n.role, roleLabel(n.role), n.rloc16, n.ext, n.ext ? fmtMac(n.ext) : '', n.border_router ? 'br' : '', ...(n.matter_fabrics || []), ...n.addresses.map(a => a.addr)].join(' ').toLowerCase();
 }
 function reachLabel(n) {
   return h('span', { class: `tag reach-${n.heard ? 'direct' : 'indirect'}`, title: t(n.heard ? 'reach.direct.tip' : 'reach.indirect.tip') },
@@ -269,11 +269,13 @@ function renderTable(p) {
     const fresh = document.querySelector('#view input');  // render() replaced the element
     if (fresh) { fresh.focus(); fresh.setSelectionRange(fresh.value.length, fresh.value.length); }
   });
-  const head = h('tr', {}, ...['col.name', 'col.role', 'col.rloc16', 'col.mac', 'col.reach', 'col.addresses', 'col.seen'].map(k =>
+  const head = h('tr', {}, ...['col.name', 'col.role', 'col.rloc16', 'col.mac', 'col.reach', 'col.matter', 'col.addresses', 'col.seen'].map(k =>
     h('th', {}, k === 'col.mac' ? [abbr('MAC'), ' / ', abbr('EUI-64')] : k === 'col.rloc16' ? abbr('RLOC16') : t(k))));
   const body = rows.map(n => h('tr', { class: `row${n.online ? '' : ' offline'}${state.selected === n.id ? ' selected' : ''}`, onclick: () => select(n.id) },
     h('td', {}, n.name || '—'), h('td', {}, roleChip(n.role), ' ', n.border_router ? abbr('BR') : null), h('td', { class: 'mono' }, n.rloc16 || '—'),
-    h('td', {}, macCell(n)), h('td', {}, reachLabel(n)), h('td', {}, addressList(n, true)), h('td', {}, ago(n.last_seen))));
+    h('td', {}, macCell(n)), h('td', {}, reachLabel(n)),
+    h('td', { title: (n.matter_fabrics || []).join(', ') }, n.matter_fabrics && n.matter_fabrics.length ? String(n.matter_fabrics.length) : '—'),
+    h('td', {}, addressList(n, true)), h('td', {}, ago(n.last_seen))));
   return h('div', {}, h('div', { class: 'toolbar' }, input), h('table', {}, h('thead', {}, head), h('tbody', {}, body)));
 }
 

@@ -12,6 +12,7 @@ import logging
 from collections import deque
 
 from . import addresses as A
+from . import matter
 from .engine import Engine
 
 log = logging.getLogger(__name__)
@@ -59,6 +60,7 @@ FIELDS: dict[str, list[str]] = {
     "security": ["wpan.security"],
     "frame_version": ["wpan.version"],
     "sec_level": ["wpan.aux_sec.sec_level"],
+    "dns_txt": ["dns.txt"],
     "mesh_orig16": ["6lowpan.mesh.orig16"],
     "mesh_orig64": ["6lowpan.mesh.orig64"],
     "mesh_dest16": ["6lowpan.mesh.dest16"],
@@ -100,14 +102,21 @@ MLE_CHILD_ID_RESPONSE = 12  # parent -> child: carries the assigned Address16
 MLE_FROM_CHILD = (9, 11, 13)  # Parent Request, Child ID Request, Child Update Request
 MLE_CHILD_UPDATE_RESPONSE = 14  # from a child when its parent asked; from the parent otherwise
 MAC_DATA_REQUEST = 4
-PORTS = {19788: "mle", 61631: "tmf", 5540: "matter", 53: "dns", 53535: "srp", 5683: "coap"}
+PORTS = {19788: "mle", 61631: "tmf", 5540: "matter", 53: "dns", 5683: "coap"}
+SRP_PORTS = range(53535, 53555)  # OpenThread's SRP server picks its port from 53535-53554
+
+
+def _port_proto(port: int | None) -> str | None:
+    return PORTS.get(port) or ("srp" if port in SRP_PORTS else None)
+
+
 POLL_ACK = 0.1  # s: the acknowledgement of a data poll follows at once (with "frame pending" if data waits)
 
 
 # details for the live view only: a missing one is not worth a warning
 DETAIL_FIELDS = {"frame_no", "pending", "ack_req", "security", "frame_version", "sec_level", "mesh_orig16", "mesh_orig64",
                  "mesh_dest16", "mesh_dest64", "mesh_hops", "udp_src", "udp_dst", "udp_len", "icmp_type", "coap_uri",
-                 "coap_code", "mle_tlv", "dns_name", "dns_resp", "dns_srv"}
+                 "coap_code", "mle_tlv", "dns_name", "dns_resp", "dns_srv", "dns_txt"}
 
 
 def resolve_fields(available: set[str]) -> dict[str, str]:
@@ -351,7 +360,7 @@ class Handler:
         if ip_src or ip_dst:
             out["ip"] = {"src": ip_src, "dst": ip_dst}
         sport, dport = self._int(self._one(layers, "udp_src")), self._int(self._one(layers, "udp_dst"))
-        proto = PORTS.get(dport) or PORTS.get(sport) or ("icmpv6" if self._one(layers, "icmp_type") else None)
+        proto = _port_proto(dport) or _port_proto(sport) or ("icmpv6" if self._one(layers, "icmp_type") else None)
         if sport is not None or dport is not None:
             out["udp"] = {"src": sport, "dst": dport, "len": self._int(self._one(layers, "udp_len"))}
         if proto:
@@ -374,7 +383,11 @@ class Handler:
         if names:
             out["dns"] = names[:8]
             if proto == "srp":
-                e.on_srp(ts, origin_by_ip or sender, names)
+                who = origin_by_ip or sender
+                info = matter.summarize(names, self._all(layers, "dns_txt"))
+                if info:
+                    who = e.on_matter_sd(ts, who, info, "srp") or who
+                e.on_srp(ts, who, names)
         return out
 
     def _handle_mle(self, ts: float, layers: dict, sender, src16: int | None, cmd: int) -> None:

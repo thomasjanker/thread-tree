@@ -387,7 +387,24 @@ function protocolSection(d) {
   if (p.forwarded) tiles.push(tile(t('diag.p.forwarded'), String(p.forwarded), t('diag.p.forwarded.tip')));
   if (p.multihop) tiles.push(tile(t('diag.p.multihop'), String(p.multihop), t('diag.p.multihop.tip')));
   if (p.polls_acked) tiles.push(tile(t('diag.p.pending'), fmtPct(p.polls_pending / p.polls_acked), t('diag.p.pending.tip')));
+  const sd = p.matter_sd, sdTxt = sd ? sd.txt || {} : {};
+  const hex4 = x => '0x' + Number(x).toString(16).padStart(4, '0');
+  const sdFacts = sd ? h('dl', { class: 'facts' },
+    h('dt', {}, t('diag.p.matter_host')), h('dd', { class: 'mono' }, sd.host || '–'),
+    h('dt', { title: t('diag.p.matter_fabrics.tip') }, t('diag.p.matter_fabrics')),
+    h('dd', { class: 'mono' }, Object.entries(sd.instances || {}).sort().map(([inst, ts]) => {
+      const [fabric, node] = inst.split('-');
+      return h('div', {}, `${fabric} · Node ${node} · ${ago(ts)}`);
+    })),
+    sdTxt.sii !== undefined || sdTxt.sai !== undefined ? [h('dt', { title: t('diag.p.matter_intervals.tip') }, t('diag.p.matter_intervals')),
+      h('dd', { class: 'mono' }, [sdTxt.sii, sdTxt.sai, sdTxt.sat].map(v => (v === undefined ? '–' : fmtDuration(v / 1000))).join(' / '))] : null,
+    h('dt', {}, t('diag.p.matter_icd')),
+    h('dd', {}, sdTxt.icd === 1 ? t('diag.p.matter_icd.lit') : sdTxt.icd === 0 ? t('diag.p.matter_icd.sit') : '–'),
+    sdTxt.vp ? [h('dt', {}, t('diag.p.matter_vp')),
+      h('dd', { class: 'mono' }, sdTxt.vp.split('+').map(hex4).join(' / ') + (sdTxt.dn ? ` · ${sdTxt.dn}` : ''))] : null,
+    h('dt', {}, t('diag.p.matter_source')), h('dd', {}, `${t('diag.p.matter_source.' + sd.source)} · ${ago(sd.ts)}`)) : null;
   return section('diag.sec.protocol',
+    sdFacts,
     p.srp ? h('dl', { class: 'facts' }, h('dt', {}, t('diag.p.srp_host')), h('dd', { class: 'mono' }, p.srp.host || '–'),
       h('dt', {}, t('diag.p.srp_services')), h('dd', { class: 'mono' }, (p.srp.services || []).join(', ') || '–')) : null,
     tiles.length ? h('div', { class: 'tiles' }, tiles) : null,

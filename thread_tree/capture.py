@@ -26,7 +26,7 @@ from collections import deque
 from collections.abc import Iterator
 
 from .dataset import Dataset
-from .ek import FIELDS, Handler, resolve_fields
+from .ek import FIELDS, SRP_PORTS, Handler, resolve_fields
 from .engine import Engine
 
 log = logging.getLogger(__name__)
@@ -34,7 +34,6 @@ log = logging.getLogger(__name__)
 
 DEFAULT_EXTCAP_SCRIPT = "~/.config/wireshark/extcap/nrf802154_sniffer.py"
 RAW_FRAMES = 2000            # raw frames kept for the full decode of the live view
-SRP_PORT = 53535             # OpenThread's SRP server port: decoded as DNS (Wireshark only knows port 53)
 PCAP_MAGIC = {b"\xd4\xc3\xb2\xa1": "<", b"\xa1\xb2\xc3\xd4": ">", b"\x4d\x3c\xb2\xa1": "<", b"\xa1\xb2\x3c\x4d": ">"}
 
 
@@ -58,7 +57,7 @@ def tshark_fields(tshark: str) -> set[str]:
 
 def decode_options(network_key: str | None) -> list[str]:
     """tshark options for decryption and decoding, shared by the capture and the full decode of one frame."""
-    out = ["-d", f"udp.port=={SRP_PORT},dns"]
+    out = ["-d", f"udp.port=={SRP_PORTS.start}-{SRP_PORTS.stop - 1},dns"]
     if network_key:
         # Thread MAC key is derived from the network key: Wireshark's "Thread hash" mode.
         out += ["-o", f'uat:ieee802154_keys:"{network_key}","1","Thread hash"']

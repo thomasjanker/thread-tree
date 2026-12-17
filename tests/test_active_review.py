@@ -9,7 +9,7 @@ from test_collector import RecordedStick, Stick, wait_for
 from thread_tree.collector import DiagThread, collect_round
 from thread_tree.diagnose import report
 from thread_tree.engine import DIAG_TTL, LINK_TTL, Engine
-from thread_tree.otdiag import Router
+from thread_tree.otdiag import Child, Router
 from thread_tree.presence import presence
 from thread_tree.store import Store
 from thread_tree.topology import snapshot
@@ -208,3 +208,28 @@ class ReplacedDiagnosticNodeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GhostTests(unittest.TestCase):
+    def topology(self, children, heard=None):
+        e = Engine()
+        e.node_for(NOW - 600, rloc16=0x1405)  # placeholder: the child table no longer lists it
+        e.node_for(NOW - 600, rloc16=0x1407)
+        if heard:
+            e.on_frame(NOW + 1, None, 0x1405)
+        e.on_diag_topology(NOW, [Router(router_id=5, rloc16=0x1400, ext="aa" * 8, version=4, children=children)], 7)
+        return e
+
+    def test_placeholder_missing_from_the_complete_child_list_is_dropped(self):
+        e = self.topology([Child(rloc16=0x1407)])
+        self.assertNotIn("rloc16:1405", e.nodes)
+        self.assertIn("rloc16:1407", e.nodes)
+
+    def test_router_that_did_not_list_children_keeps_them(self):
+        e = self.topology(None)
+        self.assertIn("rloc16:1405", e.nodes)
+        self.assertIn("rloc16:1407", e.nodes)
+
+    def test_placeholder_heard_since_the_round_started_stays(self):
+        e = self.topology([Child(rloc16=0x1407)], heard=True)
+        self.assertIn("rloc16:1405", e.nodes)
