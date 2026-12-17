@@ -49,10 +49,10 @@ function matterSources(m) {
 function matterFabrics(m) {
   if (!m.fabrics.length) return h('p', { class: 'muted' }, t('matter.fabrics.none'));
   const rows = m.fabrics.map(f => h('tr', {},
-    h('td', { class: 'mono' }, f.id),
+    h('td', { class: 'mono nowrap' }, f.id),
     h('td', { class: 'num' }, String(f.devices.length)),
     h('td', {}, f.devices.map(d => h('div', {}, matterDeviceLabel(m.devices.find(x => x.id === d.id)),
-      h('span', { class: 'mono muted' }, ' · Node ' + d.nodes.join(', Node '))))),
+      h('span', { class: 'mono muted nowrap' }, ' · Node ' + d.nodes.join(', Node '))))),
     h('td', {}, ago(f.last))));
   return h('div', { class: 'tablewrap' }, h('table', {},
     h('thead', {}, h('tr', {}, ...['matter.col.fabric', 'matter.col.count', 'matter.col.devices', 'matter.col.confirmed'].map(k => h('th', {}, t(k))))),
@@ -67,23 +67,24 @@ function matterDevices(m) {
     const fresh = document.querySelector('#view input[type="search"]');
     if (fresh) { fresh.focus(); fresh.setSelectionRange(fresh.value.length, fresh.value.length); }
   });
+  const notes = m.devices.some(d => d.commissionable || d.slow_poll || d.vp);  // the column appears only when it has something to say
   const rows = m.devices.filter(d => matterDeviceMatches(d, q)).map(d => {
     const slow = d.slow_poll ? h('span', { class: 'tag warn', title: t('finding.matter_slow_poll.title') }, t('matter.slow')) : null;
     const pairing = d.commissionable ? h('span', { class: 'tag', title: t('matter.pairing.tip') }, t('matter.pairing')) : null;
     return h('tr', { class: d.online ? null : 'offline' },
       h('td', {}, matterDeviceLabel(d), d.dn ? h('div', { class: 'muted small' }, d.dn) : null),
-      h('td', { class: 'mono' }, d.host || '–'),
-      h('td', { class: 'mono small' }, d.instances.length ? d.instances.map(i => h('div', {}, `${i.fabric} · Node ${i.node}`)) : '–'),
-      h('td', { class: 'mono', title: t('diag.p.matter_intervals.tip') }, d.sii == null && d.sai == null ? '–' :
+      h('td', { class: 'mono nowrap' }, d.host || '–'),
+      h('td', { class: 'mono small nowrap' }, d.instances.length ? d.instances.map(i => h('div', {}, `${i.fabric} · Node ${i.node}`)) : '–'),
+      h('td', { class: 'mono nowrap', title: t('diag.p.matter_intervals.tip') }, d.sii == null && d.sai == null ? '–' :
         [d.sii, d.sai, d.sat].map(matterDuration).join(' / ')),
       h('td', {}, matterIcd(d.icd)),
       h('td', { class: 'num' }, d.csl ? 'CSL' : d.poll_usual === null ? '–' : fmtDuration(d.poll_usual)),
       h('td', { class: 'num' }, d.traffic ? `${d.traffic.out} / ${d.traffic.in}` : '–', d.traffic ? h('div', { class: 'muted small' }, `${fmtBytes(d.traffic.bytes)} · ${ago(d.traffic.last)}`) : null),
       h('td', {}, d.source ? [t('diag.p.matter_source.' + d.source), h('div', { class: 'muted small' }, ago(d.ts))] : '–'),
-      h('td', {}, pairing, ' ', slow, d.vp ? h('div', { class: 'mono small', title: t('diag.p.matter_vp') }, matterVp(d.vp)) : null));
+      notes ? h('td', {}, pairing, ' ', slow, d.vp ? h('div', { class: 'mono small', title: t('diag.p.matter_vp') }, matterVp(d.vp)) : null) : null);
   });
   const heads = ['matter.col.device', 'diag.p.matter_host', 'matter.col.fabrics', 'matter.col.intervals', 'matter.col.icd', 'matter.col.poll',
-    'matter.col.traffic', 'matter.col.source', 'matter.col.notes'];
+    'matter.col.traffic', 'matter.col.source', ...(notes ? ['matter.col.notes'] : [])];
   return h('div', {}, h('div', { class: 'toolbar' }, input),
     rows.length ? h('div', { class: 'tablewrap' }, h('table', {},
       h('thead', {}, h('tr', {}, ...heads.map(k => h('th', { title: k === 'matter.col.intervals' ? t('diag.p.matter_intervals') : k === 'matter.col.poll' ? t('matter.col.poll.tip') : k === 'matter.col.traffic' ? t('diag.p.matter.tip') : null }, t(k))))),
@@ -93,10 +94,10 @@ function matterDevices(m) {
 function matterLan(m) {
   if (!m.lan.length) return h('p', { class: 'muted' }, t('matter.lan.none'));
   const rows = m.lan.map(o => h('tr', {},
-    h('td', { class: 'mono' }, o.host),
-    h('td', { class: 'mono small' }, o.instances.length ? o.instances.map(i => h('div', {}, i.split('-').join(' · Node '))) : '–'),
+    h('td', { class: 'mono nowrap' }, o.host),
+    h('td', { class: 'mono small nowrap' }, o.instances.length ? o.instances.map(i => h('div', {}, i.split('-').join(' · Node '))) : '–'),
     h('td', {}, o.commissionable ? t('matter.pairing') : '–', o.txt.vp ? h('div', { class: 'mono small' }, matterVp(o.txt.vp)) : null),
-    h('td', { class: 'mono small' }, o.addresses.length ? o.addresses.map(a => h('div', {}, a)) : '–')));
+    h('td', { class: 'mono small nowrap' }, o.addresses.length ? o.addresses.map(a => h('div', {}, a)) : '–')));
   return h('div', { class: 'tablewrap' }, h('table', {},
     h('thead', {}, h('tr', {}, ...['matter.col.host', 'matter.col.fabrics', 'matter.col.pairing', 'matter.col.addresses'].map(k => h('th', {}, t(k))))),
     h('tbody', {}, rows)));

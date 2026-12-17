@@ -262,3 +262,4 @@ svg .edge-cost text { font-size: 10px; font-weight: 700; }
 }
 
 .tag.warn { color: var(--warn); border-color: var(--warn); }
+.nowrap { white-space: nowrap; }
