@@ -137,6 +137,8 @@ The screenshots show the demo mode (simulated network, no real devices).
 
 ![Table view with IPv6 addresses and search](docs/screenshots/table.png)
 
+![Matter view: fabrics, devices and Matter hosts in the LAN](docs/screenshots/matter.png)
+
 - **Tree / Mesh / Table:** click a device for its detail panel. A dotted circle marks a device the sniffer never heard
   directly; a coloured dot a warning or critical finding. In the tree, the circle on a line between two routers is its
   link cost (1 / 2 / 4 for link quality 3 / 2 / 1, the weaker direction counts) and *cost n* on a router its route cost
