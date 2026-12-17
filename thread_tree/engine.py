@@ -112,6 +112,9 @@ class Engine:
         self.diag_ttl = DIAG_TTL  # how long its answers count as current (the collector raises it for long intervals)
         self.diag_interval = DIAG_TTL / 3  # time between two active rounds (set by the collector)
         self.diag_info: dict = {}  # status of the active collector, for the UI (not persisted)
+        # the mDNS query for Matter devices in the LAN, for the UI (not persisted): interval, last round, error and
+        # the Matter hosts of that round that are no Thread device seen here (bridges, Wi-Fi devices)
+        self.matter_lan: dict = {"interval": None, "ts": None, "error": None, "answers": 0, "others": []}
         self.capture = NodeStats()  # all frames heard, including those without transmitter address (ACKs)
         self.last_frame_any: float | None = None  # last frame the sniffer received (not persisted)
         self.data_versions: dict[int, int] = {}  # partition id -> latest advertised Network Data version (not persisted)

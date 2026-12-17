@@ -160,6 +160,8 @@ class MdnsThread(threading.Thread):
         self.interval = interval
         self._stop_event = threading.Event()
         self._last_error: str | None = None
+        with engine.lock:
+            engine.matter_lan["interval"] = interval
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -173,15 +175,26 @@ class MdnsThread(threading.Thread):
                 if str(exc) != self._last_error:
                     log.warning("mDNS query failed: %s", exc)
                 self._last_error = str(exc)
+                with self.engine.lock:
+                    self.engine.matter_lan["error"] = self._last_error
             self._stop_event.wait(self.interval)
 
     def _round(self) -> None:
-        for g in query():
+        groups = query()
+        now = time.time()
+        others = []
+        answers = 0
+        for g in groups:
             info = matter.summarize(g["names"], g["txt"])
             if info is None:
                 continue
+            answers += 1
             with self.engine.lock:
                 node = self.engine.nodes.get(info["host"]) if info["host"] else None
                 if node is None:
                     node = next((n for a in g["addresses"] if (n := self.engine.node_for_ip(a))), None)
-            self.engine.on_matter_sd(time.time(), node, info, "mdns")
+            if self.engine.on_matter_sd(now, node, info, "mdns") is None:
+                others.append({"host": g["host"], "instances": info["instances"], "commissionable": info["commissionable"],
+                               "txt": info["txt"], "addresses": g["addresses"]})
+        with self.engine.lock:
+            self.engine.matter_lan.update(ts=now, error=None, answers=answers, others=others)

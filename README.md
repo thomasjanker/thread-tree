@@ -261,6 +261,11 @@ releases (TMF Address Solicit / Release) appear in the device's log.
 
 ### Matter, evaluated passively
 
+The **Matter** tab (`/api/matter`) lists all of it: the sources (last SRP registration seen, mDNS interval and last
+query), the fabrics with the devices and node IDs in each, a table of every device with its host name, fabrics,
+SII / SAI / SAT, ICD type, measured poll interval, Matter message counts and notes (pairing mode, slow polling), and the
+Matter hosts of the LAN that are no Thread device seen here (hubs, Wi-Fi devices).
+
 Thread Tree never pairs with a Matter device. It reads what the devices announce in DNS-SD: their SRP registrations
 (any OpenThread SRP port, 53535-53554, seen on air) and, every `--mdns-interval` seconds, an mDNS query from the
 machine running Thread Tree (`_matter._tcp`, `_matterc._udp`; the machine must be in the same LAN as the border router).

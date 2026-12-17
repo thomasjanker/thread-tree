@@ -115,3 +115,38 @@ class FabricTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReportTests(unittest.TestCase):
+    def setUp(self):
+        from thread_tree.diagnose import report
+        from thread_tree.matterview import matter_report
+        self.e = Engine()
+        a = self.e.node_for(T, ext="aa" * 8, rloc16=0x2C09)
+        b = self.e.node_for(T, ext="bb" * 8, rloc16=0x2C0A)
+        self.e.node_for(T, ext="cc" * 8, rloc16=0x2C0B)   # no Matter data at all
+        self.e.on_matter_sd(T, a, {"host": "aa" * 8, "commissionable": False, "txt": {"sii": 2000},
+                                   "instances": ["14C4F38E3D152575-0000000000000001", "8F97DD9F0A5559AD-0000000000000012"]}, "srp")
+        self.e.on_matter_sd(T, b, {"host": "bb" * 8, "commissionable": True, "txt": {},
+                                   "instances": ["14C4F38E3D152575-0000000000000002"]}, "mdns")
+        self.e.on_matter(T, b, a, 80)
+        self.e.matter_lan.update(interval=300.0, ts=T, answers=3, others=[
+            {"host": "68EC8A010C24", "instances": ["14C4F38E3D152575-0000000000000009"], "commissionable": False,
+             "txt": {}, "addresses": []}])
+        snap, analysis = report(self.e, T + 10)
+        self.report = matter_report(self.e, snap, analysis, T + 10)
+
+    def test_only_devices_with_matter_data_are_listed(self):
+        self.assertEqual(sorted(d["id"] for d in self.report["devices"]), ["aa" * 8, "bb" * 8])
+
+    def test_fabrics_group_devices_with_their_node_ids(self):
+        shared = next(f for f in self.report["fabrics"] if f["id"] == "14C4F38E3D152575")
+        self.assertEqual(shared["devices"], [{"id": "aa" * 8, "nodes": ["0000000000000001"]},
+                                             {"id": "bb" * 8, "nodes": ["0000000000000002"]}])
+        self.assertEqual(self.report["fabrics"][0]["id"], "14C4F38E3D152575")  # most devices first
+
+    def test_summary_and_sources(self):
+        s = self.report["summary"]
+        self.assertEqual((s["devices"], s["fabrics"], s["with_traffic"], s["pairing_mode"], s["lan_hosts"]), (2, 2, 2, 1, 1))
+        self.assertEqual((self.report["scan"]["mdns_interval"], self.report["scan"]["srp_last"]), (300.0, T))
+        self.assertEqual(self.report["lan"][0]["fabrics"], ["14C4F38E3D152575"])

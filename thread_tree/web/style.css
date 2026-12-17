@@ -260,3 +260,5 @@ svg .edge-cost text { font-size: 10px; font-weight: 700; }
   .stack-path { flex-direction: column; gap: 14px; } .stack-path li { margin-right: 0; }
   .stack-path li:not(:last-child)::after { content: '↓'; right: 50%; top: auto; bottom: -15px; transform: none; }
 }
+
+.tag.warn { color: var(--warn); border-color: var(--warn); }

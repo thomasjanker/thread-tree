@@ -258,6 +258,11 @@ def seed_history(engine: Engine, now: float, hours: int = 24, seed: int = 7) -> 
                                   "8F97DD9F0A5559AD-0000000000000012": now - 1800},
                     "txt": {"sii": 500 if motion else 2000, "sai": 1000, "sat": 4000, **({"icd": 0} if motion else {})},
                     "commissionable": None, "source": "srp", "ts": now - 1800}
+        engine.matter_lan.update(interval=300.0, ts=now - 120, error=None, answers=3, others=[
+            {"host": "68EC8A010C24", "instances": ["14C4F38E3D152575-0000000000000001"], "commissionable": False,
+             "txt": {"sii": 5000}, "addresses": ["fe80::6aec:8aff:fe01:c24"]},
+            {"host": "E4A7B1C2D3F40516", "instances": [], "commissionable": True,
+             "txt": {"vp": "5264+6245", "d": 276, "cm": 1}, "addresses": ["fe80::e6a7:b1ff:fec2:d3f4"]}])
         for ext, count in (("c8d1d1fffe000005", 412), ("c8d1d1fffe000011", 96)):
             if ext in engine.nodes:
                 engine.nodes[ext].behavior["forwarded"] = count

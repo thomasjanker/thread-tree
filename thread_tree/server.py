@@ -20,6 +20,7 @@ from .engine import Engine
 from .runtime import ConfigLocked, Controller, DiagUnavailable, TestBusy
 from .diagnose import node_diagnostics, nodes_csv, report
 from .eventlog import entries as log_entries, log_csv
+from .matterview import matter_report
 
 WEB_DIR = Path(__file__).parent / "web"
 MAX_BODY = 8192
@@ -129,6 +130,9 @@ def make_server(engine: Engine, host: str, port: int, controller: Controller) ->
                 snap, analysis = self._report()
                 result = node_diagnostics(engine, snap, analysis, unquote(detail.group(1)), time.time())
                 return self._json(404, {"error": "unknown node"}) if result is None else self._json(200, result)
+            if path == "/api/matter":
+                snap, analysis = self._report()
+                return self._json(200, matter_report(engine, snap, analysis, time.time()))
             if path == "/api/status":
                 return self._json(200, controller.status())
             if path == "/api/tests":

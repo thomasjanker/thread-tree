@@ -53,8 +53,13 @@ def summarize(names: list[str], txt: list[str]) -> dict | None:
     return {"host": host, "instances": sorted(instances), "commissionable": commissionable, "txt": parse_txt(txt)}
 
 
-def fabric_ids(sd: dict | None, now: float) -> list[str]:
-    """Sorted distinct fabric IDs (the part before '-') of the instances confirmed within MATTER_SD_TTL."""
+def live_instances(sd: dict | None, now: float) -> list[tuple[str, float]]:
+    """(instance, last confirmed) of the instances confirmed within MATTER_SD_TTL, sorted by name."""
     if not sd:
         return []
-    return sorted({i.split("-")[0] for i, ts in sd.get("instances", {}).items() if now - ts <= MATTER_SD_TTL})
+    return sorted((i, ts) for i, ts in sd.get("instances", {}).items() if now - ts <= MATTER_SD_TTL)
+
+
+def fabric_ids(sd: dict | None, now: float) -> list[str]:
+    """Sorted distinct fabric IDs (the part before '-') of the instances confirmed within MATTER_SD_TTL."""
+    return sorted({i.split("-")[0] for i, _ in live_instances(sd, now)})
