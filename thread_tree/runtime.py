@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from .capture import DEFAULT_EXTCAP_SCRIPT, CaptureThread, nrf_command
-from . import sticks
+from . import __version__, sticks
 from .collector import DiagThread
 from .dataset import Dataset, normalize_hex, parse_dataset
 from .engine import Engine
@@ -428,7 +428,7 @@ class Controller:
                 info = self.engine.diag_info
                 diag_error = info.get("error") if info.get("state") == "error" else None
             return {
-                "mode": self.mode, "capture_error": cap.error if cap else None,
+                "version": __version__, "mode": self.mode, "capture_error": cap.error if cap else None,
                 "capture_running": bool(cap and not cap.finished.is_set()),
                 "waiting_for_dataset": self.waiting,
                 "network_name": ds.network_name if ds else None,

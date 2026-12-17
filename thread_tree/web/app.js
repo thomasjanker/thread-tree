@@ -498,6 +498,7 @@ function render() {
   document.documentElement.lang = state.lang;
   document.getElementById('title').textContent = t('title');
   document.title = t('title');
+  document.getElementById('version').textContent = state.status?.version ? 'v' + state.status.version : '';
   const label = (id, name, text, tip) => {
     const el = document.getElementById(id);
     fill(el, icon(name), h('span', {}, text));

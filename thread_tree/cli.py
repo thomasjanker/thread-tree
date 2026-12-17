@@ -8,6 +8,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import __version__
 from .capture import DEFAULT_EXTCAP_SCRIPT
 from .dataset import normalize_hex, parse_dataset
 from .engine import Engine
@@ -19,6 +20,7 @@ from .store import Persister, Store
 
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="thread-tree", description="Thread network tree from a passive 802.15.4 sniffer")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--host", default="0.0.0.0",
